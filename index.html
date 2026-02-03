@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mahara: Crisis & Solution</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.8s ease, color 0.8s ease;
+        }
+        .arabic-font { font-family: 'Amiri', serif; }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            width: 70px;
+            height: 36px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            position: relative;
+            cursor: pointer;
+            transition: 0.4s;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .toggle-indicator {
+            width: 28px;
+            height: 28px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            transition: 0.4s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .solution-mode .toggle-switch { background: #10B981; }
+        .solution-mode .toggle-indicator { transform: translateX(34px); }
+
+        /* Animations */
+        .reveal { opacity: 0; transform: translateY(50px); transition: all 1.2s ease-out; }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        .word-bubble { animation: floatUp 3s ease-out forwards; opacity: 0; }
+        @keyframes floatUp {
+            0% { transform: translateY(20px) scale(0.5); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-50px) scale(1); opacity: 0; }
+        }
+
+        /* Glitch Effect Class */
+        .glitch-text {
+            animation: glitch-anim 0.3s infinite;
+            color: #ef4444;
+            font-family: 'Courier New', monospace;
+        }
+        @keyframes glitch-anim {
+            0% { transform: translate(0) }
+            20% { transform: translate(-2px, 2px) }
+            40% { transform: translate(-2px, -2px) }
+            60% { transform: translate(2px, 2px) }
+            80% { transform: translate(2px, -2px) }
+            100% { transform: translate(0) }
+        }
+
+        /* Notification Toast Animation */
+        .toast-enter {
+            animation: slideInRight 0.5s ease-out forwards;
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .toast-exit {
+            animation: fadeOut 0.5s ease-out forwards;
+        }
+        @keyframes fadeOut {
+            to { opacity: 0; height: 0; margin: 0; padding: 0; }
+        }
+    </style>
+</head>
+<body id="appBody" class="bg-slate-50 text-gray-800 overflow-x-hidden transition-colors duration-700">
+
+    <nav class="fixed w-full z-50 bg-white/90 backdrop-blur-xl border-b border-gray-200 transition-colors duration-500" id="navbar">
+        <div class="max-w-[1600px] mx-auto px-10 h-28 flex justify-between items-center">
+            <div class="text-4xl font-black tracking-tighter flex items-center gap-3">
+                <i id="navIcon" class="fas fa-exclamation-circle text-red-500 transition-colors duration-500"></i>
+                <span>MAHARA<span id="navSuffix" class="text-red-500 transition-colors duration-500">.CRISIS</span></span>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <span id="realityLabel" class="text-base font-bold uppercase tracking-widest opacity-60 hidden md:block">Current Reality</span>
+                <div class="toggle-switch transform scale-125" onclick="toggleState()">
+                    <div class="toggle-indicator">
+                        <i id="toggleIcon" class="fas fa-times text-red-500 text-xs"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <section class="relative min-h-[110vh] flex items-center pt-20">
+        <div class="absolute inset-0 z-0 overflow-hidden">
+            <img id="heroImage" src="https://images.unsplash.com/photo-1611273426761-53c8577a20fa?q=80&w=2070&auto=format&fit=crop" 
+                 class="w-full h-full object-cover opacity-20 transition-all duration-1000" alt="Background">
+            <div id="heroOverlay" class="absolute inset-0 bg-gradient-to-r from-slate-100 via-slate-100/90 to-transparent transition-colors duration-700"></div>
+        </div>
+
+        <div class="relative z-10 max-w-[1600px] mx-auto px-10 grid md:grid-cols-2 gap-24 items-center">
+            <div class="reveal">
+                <div id="statusBadge" class="inline-block px-5 py-2 rounded-full text-base font-bold bg-red-100 text-red-700 mb-10 transition-colors duration-500">
+                    GLOBAL STATUS: CRITICAL
+                </div>
+                <h1 id="heroTitle" class="text-8xl md:text-9xl font-extrabold leading-none mb-10 transition-all duration-500">
+                    The Reality of <br><span class="text-red-600">Collapse.</span>
+                </h1>
+                <p id="heroDesc" class="text-3xl text-gray-600 mb-14 max-w-2xl transition-all duration-500 leading-normal">
+                    A convergence of linguistic neglect, environmental abuse, and mathematical imbalance is driving our ecosystem to a breaking point.
+                </p>
+                <button onclick="document.getElementById('mathsSection').scrollIntoView()" class="bg-gray-900 text-white px-12 py-6 rounded-full text-xl font-bold hover:bg-gray-700 transition-all duration-300 shadow-2xl flex items-center gap-4 group">
+                    Analyze Data <i class="fas fa-arrow-down group-hover:translate-y-1 transition-transform"></i>
+                </button>
+            </div>
+            
+            <div class="reveal delay-200 hidden md:block">
+                <div class="relative rounded-[3rem] overflow-hidden shadow-2xl border-8 border-white transform rotate-2 hover:rotate-0 transition-all duration-500 group">
+                    <img id="heroCardImg" src="https://images.unsplash.com/photo-1596464521360-642bb33f3806?q=80&w=1000&auto=format&fit=crop" class="w-full h-[700px] object-cover transition-transform duration-1000 group-hover:scale-105">
+                    <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-12 text-white">
+                        <p id="imgCaption" class="font-bold text-3xl mb-3">Unchecked Pollution</p>
+                        <p id="imgSub" class="text-xl opacity-80">Industrial zones overtaking habitable land.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="englishSection" class="min-h-[120vh] flex items-center py-32 relative overflow-hidden transition-colors duration-500">
+        <div class="max-w-[1600px] mx-auto px-10 w-full">
+            <div class="flex flex-col lg:flex-row gap-24 items-center">
+                <div class="lg:w-1/2 reveal">
+                    <div class="flex items-center gap-4 mb-6 text-gray-400 font-bold tracking-widest uppercase text-lg">
+                        <i class="fas fa-language text-3xl"></i> English Analysis
+                    </div>
+                    <h2 class="text-7xl font-bold mb-6">The Language Bridge</h2>
+                    <h3 id="engSubtitle" class="text-4xl text-red-600 font-semibold mb-10">The Barrier to Progress</h3>
+                    <p id="engText" class="text-2xl text-gray-600 leading-relaxed mb-12">
+                        The gap between generations is widening due to slang and repurposing of words. Without a common tongue, vital sustainability solutions remain isolated and misunderstood.
+                    </p>
+
+                    <div class="bg-white p-10 rounded-[2.5rem] shadow-xl border border-gray-100">
+                        <h4 class="font-bold text-2xl mb-6 flex items-center gap-3"><i class="fas fa-keyboard"></i> Interactive: Generational Translator</h4>
+                        <div class="grid grid-cols-2 gap-8">
+                            <div>
+                                <label class="text-sm font-bold text-gray-400 uppercase mb-2 block">Input (Slang)</label>
+                                <input type="text" id="slangInput" placeholder="Type: Cap, Bet, or Drip..." class="w-full p-5 bg-gray-50 rounded-2xl border-2 border-gray-100 focus:outline-none focus:ring-4 focus:ring-gray-200 text-xl" onkeyup="translateSlang()">
+                            </div>
+                            <div>
+                                <label class="text-sm font-bold text-gray-400 uppercase mb-2 block">Output (Meaning)</label>
+                                <div id="slangOutput" class="w-full p-5 bg-gray-100 rounded-2xl text-gray-500 italic min-h-[70px] flex items-center text-xl">Waiting for input...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:w-1/2 reveal delay-200">
+                     <img id="engImg" src="https://images.unsplash.com/photo-1544531586-fde5298cdd40?q=80&w=1000&auto=format&fit=crop" class="rounded-[3rem] shadow-2xl w-full h-[700px] object-cover transition-all duration-700">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="mathsSection" class="min-h-[120vh] flex items-center py-32 bg-white/60 backdrop-blur-sm transition-colors duration-500">
+        <div class="max-w-[1600px] mx-auto px-10 w-full">
+            <div class="grid lg:grid-cols-2 gap-24 items-center">
+                <div class="reveal">
+                    <div class="flex items-center gap-4 mb-6 text-gray-400 font-bold tracking-widest uppercase text-lg">
+                        <i class="fas fa-calculator text-3xl"></i> Mathematical Reality
+                    </div>
+                    <h2 class="text-7xl font-bold mb-8">The Proportion</h2>
+                    <p id="mathDesc" class="text-2xl text-gray-600 mb-10 leading-relaxed">
+                        We rely on the principle of direct proportion where the ratio between two variables represents the stability of our society.
+                    </p>
+                    
+                    <div class="mb-12">
+                        <div id="formulaBox" class="inline-block bg-red-100 text-red-800 px-10 py-6 rounded-2xl font-mono text-4xl font-bold transition-colors duration-500 shadow-sm border border-red-200">
+                            $$ \frac{x}{y} = k $$
+                        </div>
+                        <div class="mt-4 text-gray-500 text-lg">
+                            Where <span class="font-bold">x</span> = Homelessness, <span class="font-bold">y</span> = Population, <span class="font-bold">k</span> = Constant
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-10 rounded-[2.5rem] shadow-2xl border-t-8 border-gray-800 transition-colors duration-500" id="calcCard">
+                        <h4 class="font-bold text-2xl mb-8">Direct Proportion Estimator</h4>
+                        
+                        <div class="mb-8">
+                            <label class="flex justify-between text-sm font-bold text-gray-500 mb-3 uppercase">
+                                <span>Population (y)</span>
+                                <span id="popDisplay" class="font-bold text-gray-800 text-xl">100,000</span>
+                            </label>
+                            <input type="range" id="popInput" min="10000" max="1000000" step="10000" value="100000" class="w-full accent-gray-800 h-4 bg-gray-200 rounded-full appearance-none cursor-pointer" oninput="calculateImpact()">
+                        </div>
+
+                        <div class="flex items-center justify-between p-8 bg-gray-50 rounded-2xl">
+                            <div>
+                                <span class="block text-sm text-gray-500 uppercase font-bold tracking-widest mb-1">Calculated Homelessness (x)</span>
+                                <span class="text-xs text-gray-400">Based on constant k</span>
+                            </div>
+                            <span id="impactResult" class="text-5xl font-black text-red-600 transition-colors duration-300">...</span>
+                        </div>
+                        <div id="constantDisplay" class="text-center mt-4 font-mono text-gray-400">
+                            Current Constant k = 0.15
+                        </div>
+                    </div>
+                </div>
+
+                <div class="reveal delay-200 flex flex-col justify-center h-full">
+                    <div class="bg-white p-10 rounded-[3rem] shadow-2xl border border-gray-100 h-[600px] w-full">
+                        <canvas id="impactChart"></canvas>
+                    </div>
+                    <p class="text-center mt-6 text-gray-400 italic">Empirical studies confirm surges in unemployment translate to homelessness.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="islamicSection" class="min-h-[120vh] flex items-center py-32 transition-colors duration-500 relative">
+        <div class="max-w-[1600px] mx-auto px-10 w-full grid lg:grid-cols-2 gap-24 items-center">
+            <div class="order-2 lg:order-1 reveal relative">
+                <div id="notificationZone" class="absolute -top-20 right-0 w-64 z-20 pointer-events-none flex flex-col gap-2 items-end">
+                    </div>
+
+                <img id="islamicImg" src="https://images.pexels.com/photos/1266810/pexels-photo-1266810.jpeg?cs=srgb&dl=pexels-simon73-1266810.jpg&fm=jpg">
+                
+                <div class="absolute bottom-12 left-8 right-8 bg-white/95 backdrop-blur-xl p-8 rounded-3xl shadow-2xl">
+                    <h4 class="font-bold text-center mb-6 text-xl">The Mizan (Balance) Meter</h4>
+                    <div class="w-full h-6 bg-gray-200 rounded-full overflow-hidden mb-6 relative border border-gray-300">
+                        <div id="balanceBar" class="h-full bg-red-500 w-1/2 transition-all duration-500 absolute left-0"></div>
+                        <div class="absolute inset-0 flex justify-center items-center text-xs font-bold tracking-[0.5em] opacity-40">||| CENTER |||</div>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                        <button onclick="userInteractBalance(-10)" class="flex-1 bg-red-50 hover:bg-red-100 text-red-800 py-4 rounded-xl text-lg font-bold transition shadow-sm border border-red-100">Commit Waste</button>
+                        <button onclick="userInteractBalance(10)" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 py-4 rounded-xl text-lg font-bold transition shadow-sm border border-emerald-100">Plant Tree</button>
+                    </div>
+                    <div class="text-center mt-4 text-xs font-mono text-gray-400">
+                        <span id="balanceStatusText">Status: Decaying (Ecosystem Damaged)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="order-1 lg:order-2 reveal">
+                <div class="flex items-center gap-4 mb-6 text-gray-400 font-bold tracking-widest uppercase text-lg">
+                    <i class="fas fa-moon text-3xl"></i> Islamic Framework
+                </div>
+                <h2 class="text-7xl font-bold mb-6">Stewardship & Faith</h2>
+                <h3 id="islamicSubtitle" class="text-4xl text-red-600 font-semibold mb-10">The Betrayal of Trust</h3>
+                <p id="islamicText" class="text-2xl text-gray-600 leading-relaxed mb-10">
+                    We have forgotten our role as <strong>Khalifa</strong> (Stewards). Greed has disrupted the <strong>Mizan</strong> (Balance), leading to <strong>Fasad</strong> (Corruption) on land and sea. This neglect brings punishment in the form of environmental collapse.
+                </p>
+                <blockquote class="border-l-8 border-gray-200 pl-10 py-6 text-3xl italic text-gray-500 font-serif leading-snug bg-gray-50 rounded-r-2xl">
+                    "Corruption has appeared throughout the land and sea by [reason of] what the hands of people have earned..." <br>
+                    <span class="text-base font-sans font-bold not-italic mt-6 block uppercase text-gray-400 tracking-widest">- Surah Ar-Rum 30:41</span>
+                </blockquote>
+            </div>
+        </div>
+    </section>
+
+    <section id="arabicSection" class="min-h-[120vh] flex items-center py-32 bg-gray-50/50 transition-colors duration-500">
+        <div class="max-w-[1600px] mx-auto px-10 w-full">
+            <div class="flex flex-col lg:flex-row gap-24 items-center">
+                <div class="lg:w-1/2 reveal">
+                    <div class="flex items-center gap-4 mb-6 text-gray-400 font-bold tracking-widest uppercase text-lg">
+                        <i class="fas fa-pen-nib text-3xl"></i> Arabic Linguistics
+                    </div>
+                    <h2 class="text-7xl font-bold mb-6">The Depth of Meaning</h2>
+                    <h3 id="arabSubtitle" class="text-4xl text-red-600 font-semibold mb-8">Underestimated Potential</h3>
+                    <p id="arabDesc" class="text-2xl text-gray-600 leading-relaxed mb-10">
+                        Arabic is underestimated. While English may have one word for a concept, Arabic often holds dozens, each describing a specific nuance or degree of that concept. This vast vocabulary is key to precise expression.
+                    </p>
+                </div>
+
+                <div class="lg:w-1/2 w-full reveal delay-200">
+                    
+                    <div id="arabicQuizContainer" class="bg-white p-12 rounded-[3rem] shadow-2xl border-t-8 border-red-500 relative overflow-hidden transition-all duration-500">
+                        <h4 class="font-bold text-3xl mb-4">The Ignorance Test</h4>
+                        <p class="mb-8 text-gray-500">Do we truly understand the precision we are losing?</p>
+                        
+                        <div id="quizQuestionBox">
+                            <h5 class="font-bold text-xl mb-6">How many distinct words does Arabic have for "Lion"?</h5>
+                            <div class="grid grid-cols-2 gap-4">
+                                <button onclick="checkQuiz(1)" class="p-4 rounded-xl border-2 border-gray-100 hover:border-red-500 font-bold transition">1 Word</button>
+                                <button onclick="checkQuiz(10)" class="p-4 rounded-xl border-2 border-gray-100 hover:border-red-500 font-bold transition">10 Words</button>
+                                <button onclick="checkQuiz(50)" class="p-4 rounded-xl border-2 border-gray-100 hover:border-red-500 font-bold transition">50 Words</button>
+                                <button onclick="checkQuiz(400)" class="p-4 rounded-xl border-2 border-gray-100 hover:border-red-500 font-bold transition">400+ Words</button>
+                            </div>
+                        </div>
+
+                        <div id="quizResultBox" class="hidden text-center py-8">
+                            <div class="text-6xl font-black text-red-600 mb-4">400+</div>
+                            <p class="text-xl font-bold mb-2">Mindblowing Reality.</p>
+                            <p class="text-gray-600">While English has "Lion", Arabic has over 400 names describing its age, state, and nature. We are discarding a tool of infinite precision.</p>
+                            <button onclick="resetQuiz()" class="mt-6 text-sm text-gray-400 underline">Try again</button>
+                        </div>
+                    </div>
+
+                    <div id="arabicExplorerContainer" class="hidden bg-white p-12 rounded-[3rem] shadow-2xl border border-gray-200 relative overflow-hidden transition-all duration-500">
+                        <h4 class="font-bold text-3xl mb-8">Vocabulary Explorer</h4>
+                        
+                        <div class="mb-8">
+                            <label class="block text-sm font-bold text-gray-400 uppercase mb-4">Select a Concept to Reveal Arabic Depth</label>
+                            <div class="flex gap-4 flex-wrap">
+                                <button onclick="exploreWord('Love')" class="px-6 py-3 rounded-full border-2 border-gray-200 hover:border-emerald-600 hover:text-emerald-600 font-bold transition">Love</button>
+                                <button onclick="exploreWord('Friend')" class="px-6 py-3 rounded-full border-2 border-gray-200 hover:border-emerald-600 hover:text-emerald-600 font-bold transition">Friend</button>
+                                <button onclick="exploreWord('Camel')" class="px-6 py-3 rounded-full border-2 border-gray-200 hover:border-emerald-600 hover:text-emerald-600 font-bold transition">Camel</button>
+                                <button onclick="exploreWord('Disaster')" class="px-6 py-3 rounded-full border-2 border-gray-200 hover:border-emerald-600 hover:text-emerald-600 font-bold transition">Disaster</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-emerald-50 rounded-[2rem] p-8 min-h-[300px] flex flex-col justify-center items-center text-center relative" id="vocabDisplay">
+                            <div id="defaultMsg" class="text-gray-400 text-xl italic">Select a word above to compare...</div>
+                            
+                            <div id="vocabContent" class="hidden w-full">
+                                <div class="flex justify-between items-end mb-8 border-b border-emerald-200 pb-4">
+                                    <div class="text-left">
+                                        <div class="text-sm text-gray-400 uppercase font-bold">English</div>
+                                        <div class="text-4xl font-black text-gray-800" id="engWordDisplay">Love</div>
+                                        <div class="text-lg text-gray-500">1 Word</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-sm text-gray-400 uppercase font-bold">Arabic</div>
+                                        <div class="text-6xl font-black text-emerald-600 arabic-font" id="arabCountDisplay">14+</div>
+                                        <div class="text-lg text-gray-500">Distinct Words</div>
+                                    </div>
+                                </div>
+                                <div id="wordCloud" class="flex flex-wrap gap-3 justify-center">
+                                    </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-gray-900 text-white py-24 transition-colors duration-500" id="footer">
+        <div class="max-w-[1600px] mx-auto px-10 flex flex-col md:flex-row justify-between items-center">
+            <div class="mb-8 md:mb-0">
+                <span class="font-black text-4xl tracking-tighter">MAHARA PROJECT</span>
+                <p class="text-gray-500 mt-4 text-lg">Sustainability through Language, Faith, and Science.</p>
+            </div>
+            <div class="flex gap-8 text-3xl">
+                <i class="fab fa-github hover:text-white transition-colors cursor-pointer text-gray-500"></i>
+                <i class="fab fa-twitter hover:text-white transition-colors cursor-pointer text-gray-500"></i>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // State Variables
+        let isSolution = false;
+        let myChart;
+        
+        // Logic for Balance Meter
+        let balanceScore = 50; 
+        let gameActive = false;
+        let gameInterval = null;
+        
+        // Data Definitions
+        const contentData = {
+            crisis: {
+                theme: { bg: 'bg-slate-50', accent: 'text-red-500', badge: 'bg-red-100 text-red-700', badgeText: 'GLOBAL STATUS: CRITICAL', border: 'border-red-200' },
+                hero: {
+                    title: 'The Reality of <br><span class="text-red-600">Collapse.</span>',
+                    desc: 'A convergence of linguistic neglect, environmental abuse, and mathematical imbalance is driving our ecosystem to a breaking point.',
+                    img: 'https://www.texasdisposal.com/wp-content/uploads/2024/10/shutterstock_134828306.jpg',
+                    cardImg: 'https://i0.wp.com/www.ecomena.org/wp-content/uploads/2014/08/water-pollution.jpg',
+                    caption: 'Unchecked Pollution',
+                    sub: 'Industrial zones overtaking habitable land.'
+                },
+                english: {
+                    sub: 'The Barrier to Progress',
+                    text: 'The gap between generations is widening due to slang and repurposing of words. Without a common tongue, vital sustainability solutions remain isolated and misunderstood.',
+                    img: 'https://images.unsplash.com/photo-1544531586-fde5298cdd40?q=80&w=1000&auto=format&fit=crop'
+                },
+                maths: {
+                    desc: 'We rely on the principle of direct proportion where the ratio between two variables represents the stability of our society.',
+                    k_val: '0.15',
+                    k_factor: 0.15,
+                    formula_color: 'bg-red-100 text-red-800'
+                },
+                islamic: {
+                    sub: 'The Betrayal of Trust',
+                    text: 'We have forgotten our role as <strong>Khalifa</strong> (Stewards). Greed has disrupted the <strong>Mizan</strong> (Balance), leading to <strong>Fasad</strong> (Corruption) on land and sea. This neglect brings punishment in the form of environmental collapse.',
+                    img: 'https://images.unsplash.com/photo-1598335624172-132d77d70425?q=80&w=1000&auto=format&fit=crop',
+                    grayscale: true
+                },
+                arabic: {
+                    sub: 'Underestimated Potential',
+                    desc: 'Arabic is underestimated. While English may have one word for a concept, Arabic often holds dozens, each describing a specific nuance or degree of that concept. This vast vocabulary is key to precise expression.'
+                }
+            },
+            solution: {
+                theme: { bg: 'bg-emerald-50', accent: 'text-emerald-600', badge: 'bg-emerald-200 text-emerald-800', badgeText: 'GLOBAL STATUS: REGENERATIVE', border: 'border-emerald-200' },
+                hero: {
+                    title: 'The Power of <br><span class="text-emerald-600">Restoration.</span>',
+                    desc: 'By integrating English advocacy, Islamic stewardship, and precise Mathematical planning, we reverse the damage and build a thriving future.',
+                    img: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?q=80&w=2070&auto=format&fit=crop',
+                    cardImg: 'https://images.unsplash.com/photo-1529310399831-ed472b81d589?q=80&w=1000&auto=format&fit=crop',
+                    caption: 'Sustainable Living',
+                    sub: 'Renewable energy powering communities.'
+                },
+                english: {
+                    sub: 'The Bridge to Action',
+                    text: 'English enables us to articulate our local solutions on a global stage. It transforms isolated efforts into a unified movement for the planet. Slang becomes a tool for youth engagement.',
+                    img: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?q=80&w=1000&auto=format&fit=crop'
+                },
+                maths: {
+                    desc: 'Through sustainable planning, we optimize the constant K. As population (y) increases, we keep homelessness (x) minimal.',
+                    k_val: '0.01',
+                    k_factor: 0.01,
+                    formula_color: 'bg-emerald-100 text-emerald-800'
+                },
+                islamic: {
+                    sub: 'The Return to Stewardship',
+                    text: 'We reclaim our honor as Guardians. By upholding the <strong>Mizan</strong> (Balance), we bring <strong>Ihya</strong> (Life) back to the earth, fulfilling our divine duty as Vicegerents.',
+                    img: 'https://images.pexels.com/photos/1266810/pexels-photo-1266810.jpeg?cs=srgb&dl=pexels-simon73-1266810.jpg&fm=jpg',
+                    grayscale: false
+                },
+                arabic: {
+                    sub: 'The Depth of Meaning',
+                    desc: 'We unlock the full potential of Arabic. Its 80,000+ root words allow us to describe complex ecological systems perfectly, as shown in the tool below.'
+                }
+            }
+        };
+
+        // Vocabulary Data
+        const vocabDB = {
+            'Love': {
+                count: '14',
+                words: ['Hubb', 'Ishq', 'Shaghaf', 'Hawa', 'Sababa', 'Wajd', 'Huyam', 'Gharam', 'Shawq', 'Najwa']
+            },
+            'Friend': {
+                count: '12',
+                words: ['Sahib', 'Sadiq', 'Zameel', 'Khalil', 'Rafiq', 'Nadim', 'Safee', 'Qarin']
+            },
+            'Camel': {
+                count: '160+',
+                words: ['Jamal', 'Naqa', 'Ibil', 'Ba\'ir', 'Hafil', 'Rahlah', 'Zamil', 'Dhalul', 'Rakaib']
+            },
+            'Disaster': {
+                count: '80+',
+                words: ['Musiba', 'Balaa', 'Nakba', 'Karitha', 'Dahya', 'Faji\'a', 'Raziyya', 'Azma']
+            }
+        };
+
+        // Scroll Observer
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('active');
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // Init Chart
+        const ctx = document.getElementById('impactChart').getContext('2d');
+        myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['2025', '2026', '2027', '2028', '2029'],
+                datasets: [{
+                    label: 'Calculated Homelessness (x)',
+                    data: [15000, 30000, 45000, 60000, 75000],
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // --- INTERACTIVE FUNCTIONS ---
+
+        // 1. Calculator (Direct Proportion x/y = k)
+        function calculateImpact() {
+            const y = parseInt(document.getElementById('popInput').value); // Population
+            document.getElementById('popDisplay').innerText = y.toLocaleString();
+            
+            const k = isSolution ? 0.01 : 0.15; // Constant
+            const x = Math.round(y * k); // x = ky
+            
+            const output = document.getElementById('impactResult');
+            output.innerText = x.toLocaleString();
+            output.className = isSolution ? "text-5xl font-black text-emerald-600 transition-colors duration-300" : "text-5xl font-black text-red-600 transition-colors duration-300";
+        }
+
+        // 2. Vocabulary Explorer & Quiz
+        function exploreWord(word) {
+            const display = document.getElementById('vocabDisplay');
+            const defaultMsg = document.getElementById('defaultMsg');
+            const content = document.getElementById('vocabContent');
+            const engDisplay = document.getElementById('engWordDisplay');
+            const arabCount = document.getElementById('arabCountDisplay');
+            const wordCloud = document.getElementById('wordCloud');
+
+            defaultMsg.style.display = 'none';
+            content.classList.remove('hidden');
+
+            // Set Data
+            engDisplay.innerText = word;
+            const data = vocabDB[word];
+            arabCount.innerText = data.count;
+            
+            // Generate Cloud
+            wordCloud.innerHTML = '';
+            data.words.forEach((w, index) => {
+                const bubble = document.createElement('span');
+                bubble.innerText = w;
+                bubble.className = `word-bubble inline-block px-4 py-2 bg-white rounded-full shadow-md text-sm font-bold text-gray-600 border border-gray-100`;
+                bubble.style.animationDelay = `${index * 0.1}s`;
+                wordCloud.appendChild(bubble);
+            });
+        }
+
+        function checkQuiz(val) {
+            document.getElementById('quizQuestionBox').classList.add('hidden');
+            document.getElementById('quizResultBox').classList.remove('hidden');
+        }
+
+        function resetQuiz() {
+            document.getElementById('quizQuestionBox').classList.remove('hidden');
+            document.getElementById('quizResultBox').classList.add('hidden');
+        }
+
+        // 3. Translator (Glitched in Crisis)
+        function translateSlang() {
+            const input = document.getElementById('slangInput').value.toLowerCase();
+            const output = document.getElementById('slangOutput');
+            
+            if (isSolution) {
+                // Solution Mode: Clean Translation
+                output.classList.remove('glitch-text');
+                const dictionary = {
+                    'cap': 'Inauthentic Statement',
+                    'bet': 'Affirmative Action',
+                    'drip': 'Personal Expression',
+                    'fam': 'Community / Ummah'
+                };
+                let found = false;
+                for (const key in dictionary) {
+                    if (input.includes(key)) {
+                        output.innerText = `Formal: ${dictionary[key]}`;
+                        output.classList.add('text-emerald-600');
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found && input.length > 0) {
+                    output.innerText = "Translating to Global Standard...";
+                    output.className = "w-full p-5 bg-gray-100 rounded-2xl text-gray-400 italic min-h-[70px] flex items-center text-xl";
+                }
+            } else {
+                // Crisis Mode: Glitched / Error
+                if(input.length > 0) {
+                    output.innerText = "ERR: NO_CONNECT // " + input.split('').map(c => Math.random() > 0.5 ? c : '#').join('');
+                    output.classList.add('glitch-text', 'text-red-600');
+                } else {
+                    output.innerText = "Waiting for input...";
+                    output.classList.remove('glitch-text');
+                    output.classList.remove('text-red-600');
+                }
+            }
+        }
+
+        // 4. Balance Scale Engine (Auto-Decay / Auto-Growth)
+        function userInteractBalance(amount) {
+            if(!gameActive) {
+                gameActive = true;
+                startGameLoop();
+            }
+            
+            // Interaction effect
+            balanceScore += amount;
+            renderBalance();
+        }
+
+        function startGameLoop() {
+            if(gameInterval) clearInterval(gameInterval);
+            
+            gameInterval = setInterval(() => {
+                if(isSolution) {
+                    // Future Reality: Growth Engine
+                    // Slowly increases even without input
+                    if(Math.random() > 0.6) {
+                        balanceScore += 2; 
+                        triggerNotification("River cleaned naturally", "good");
+                    }
+                    // Correction: If user committed waste, it heals fast
+                    if(balanceScore < 50) balanceScore += 5;
+                    
+                    document.getElementById('balanceStatusText').innerText = "Status: Regenerating (Self-Sustaining)";
+
+                } else {
+                    // Current Reality: Decay Engine
+                    // Drops even if user adds points
+                    if(Math.random() > 0.4) {
+                        balanceScore -= 5;
+                        const badNews = ["Tree broken illegally", "Water wasted", "Plastic dumped", "Air toxins rise"];
+                        const rand = badNews[Math.floor(Math.random() * badNews.length)];
+                        triggerNotification(rand, "bad");
+                    }
+                    
+                    document.getElementById('balanceStatusText').innerText = "Status: Collapsing (Feedback Loop Negative)";
+                }
+                renderBalance();
+            }, 1500);
+        }
+
+        function triggerNotification(text, type) {
+            const zone = document.getElementById('notificationZone');
+            const toast = document.createElement('div');
+            
+            const colorClass = type === 'good' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-red-100 text-red-800 border-red-200';
+            const icon = type === 'good' ? '<i class="fas fa-leaf"></i>' : '<i class="fas fa-exclamation-triangle"></i>';
+            
+            toast.className = `toast-enter p-3 rounded-lg shadow-lg border text-sm font-bold flex items-center gap-2 ${colorClass}`;
+            toast.innerHTML = `${icon} ${text}`;
+            
+            zone.appendChild(toast);
+            
+            // Remove after delay
+            setTimeout(() => {
+                toast.classList.remove('toast-enter');
+                toast.classList.add('toast-exit');
+                setTimeout(() => toast.remove(), 500);
+            }, 3000);
+        }
+
+        function renderBalance() {
+            if(balanceScore > 100) balanceScore = 100;
+            if(balanceScore < 0) balanceScore = 0;
+            
+            const bar = document.getElementById('balanceBar');
+            bar.style.width = balanceScore + "%";
+            
+            if (balanceScore > 60) bar.className = "h-full bg-emerald-500 transition-all duration-700 absolute left-0";
+            else if (balanceScore < 40) bar.className = "h-full bg-red-500 transition-all duration-700 absolute left-0";
+            else bar.className = "h-full bg-yellow-500 transition-all duration-700 absolute left-0";
+        }
+
+        // 5. Toggle Logic
+        window.toggleState = function() {
+            isSolution = !isSolution;
+            const body = document.body;
+            const c = isSolution ? contentData.solution : contentData.crisis;
+
+            // Update Label
+            const labelSpan = document.getElementById('realityLabel');
+            labelSpan.innerText = isSolution ? "Future Reality" : "Current Reality";
+            labelSpan.className = isSolution ? "text-base font-bold uppercase tracking-widest text-emerald-600 transition-colors" : "text-base font-bold uppercase tracking-widest opacity-60 transition-colors";
+
+            // Restart Game Loop with new logic if active
+            if(gameActive) startGameLoop();
+
+            // Arabic Section Toggle
+            if(isSolution) {
+                document.getElementById('arabicQuizContainer').classList.add('hidden');
+                document.getElementById('arabicExplorerContainer').classList.remove('hidden');
+            } else {
+                document.getElementById('arabicQuizContainer').classList.remove('hidden');
+                document.getElementById('arabicExplorerContainer').classList.add('hidden');
+            }
+
+            // Theme Toggle
+            if (isSolution) {
+                body.classList.add('solution-mode', 'bg-emerald-50');
+                body.classList.remove('bg-slate-50');
+                
+                // Colors & Icons
+                document.getElementById('navIcon').className = "fas fa-leaf text-emerald-600 transition-colors duration-500";
+                document.getElementById('navSuffix').className = "text-emerald-600 transition-colors duration-500";
+                document.getElementById('navSuffix').innerText = ".SOLUTION";
+                document.getElementById('toggleIcon').className = "fas fa-check text-emerald-600 text-xs";
+                document.getElementById('navbar').classList.replace('border-gray-200', 'border-emerald-200');
+                document.getElementById('footer').classList.replace('bg-gray-900', 'bg-emerald-900');
+                document.getElementById('heroOverlay').classList.replace('from-slate-100', 'from-emerald-50');
+                document.getElementById('heroOverlay').classList.replace('via-slate-100/90', 'via-emerald-50/90');
+                document.getElementById('calcCard').classList.replace('border-gray-800', 'border-emerald-500');
+
+            } else {
+                body.classList.remove('solution-mode', 'bg-emerald-50');
+                body.classList.add('bg-slate-50');
+                
+                document.getElementById('navIcon').className = "fas fa-exclamation-circle text-red-500 transition-colors duration-500";
+                document.getElementById('navSuffix').className = "text-red-500 transition-colors duration-500";
+                document.getElementById('navSuffix').innerText = ".CRISIS";
+                document.getElementById('toggleIcon').className = "fas fa-times text-red-500 text-xs";
+                document.getElementById('navbar').classList.replace('border-emerald-200', 'border-gray-200');
+                document.getElementById('footer').classList.replace('bg-emerald-900', 'bg-gray-900');
+                document.getElementById('heroOverlay').classList.replace('from-emerald-50', 'from-slate-100');
+                document.getElementById('heroOverlay').classList.replace('via-emerald-50/90', 'via-slate-100/90');
+                document.getElementById('calcCard').classList.replace('border-emerald-500', 'border-gray-800');
+            }
+
+            // Text Updates
+            document.getElementById('statusBadge').innerText = c.theme.badgeText;
+            document.getElementById('statusBadge').className = `inline-block px-5 py-2 rounded-full text-base font-bold mb-10 transition-colors duration-500 ${c.theme.badge}`;
+            
+            updateHtml('heroTitle', c.hero.title);
+            updateText('heroDesc', c.hero.desc);
+            updateImage('heroImage', c.hero.img);
+            updateImage('heroCardImg', c.hero.cardImg);
+            updateText('imgCaption', c.hero.caption);
+            updateText('imgSub', c.hero.sub);
+
+            updateText('engSubtitle', c.english.sub);
+            document.getElementById('engSubtitle').className = `text-4xl font-semibold mb-10 transition-colors ${c.theme.accent}`;
+            updateText('engText', c.english.text);
+            updateImage('engImg', c.english.img);
+            translateSlang(); // Update translator visual state
+
+            updateText('mathDesc', c.maths.desc);
+            document.getElementById('formulaBox').className = `inline-block px-10 py-6 rounded-2xl font-mono text-4xl font-bold transition-colors duration-500 shadow-sm border ${c.theme.border} ${c.maths.formula_color}`;
+            document.getElementById('constantDisplay').innerText = `Current Constant k = ${c.maths.k_val}`;
+
+            updateText('islamicSubtitle', c.islamic.sub);
+            document.getElementById('islamicSubtitle').className = `text-4xl font-semibold mb-10 transition-colors ${c.theme.accent}`;
+            updateHtml('islamicText', c.islamic.text);
+            updateImage('islamicImg', c.islamic.img);
+            if(c.islamic.grayscale) document.getElementById('islamicImg').classList.add('grayscale');
+            else document.getElementById('islamicImg').classList.remove('grayscale');
+
+            updateText('arabSubtitle', c.arabic.sub);
+            document.getElementById('arabSubtitle').className = `text-4xl font-semibold mb-8 transition-colors ${c.theme.accent}`;
+            updateText('arabDesc', c.arabic.desc);
+
+            // Chart Update
+            if (isSolution) {
+                myChart.data.datasets[0].label = 'Stable Housing Ratio';
+                myChart.data.datasets[0].data = [1000, 2000, 3000, 4000, 5000]; // Low numbers
+                myChart.data.datasets[0].borderColor = '#10b981';
+                myChart.data.datasets[0].backgroundColor = 'rgba(16, 185, 129, 0.1)';
+            } else {
+                myChart.data.datasets[0].label = 'Calculated Homelessness (x)';
+                myChart.data.datasets[0].data = [15000, 30000, 45000, 60000, 75000]; // High numbers
+                myChart.data.datasets[0].borderColor = '#ef4444';
+                myChart.data.datasets[0].backgroundColor = 'rgba(239, 68, 68, 0.1)';
+            }
+            myChart.update();
+
+            // Trigger calc update
+            calculateImpact();
+            
+            // Clear Vocab
+            document.getElementById('defaultMsg').style.display = 'block';
+            document.getElementById('vocabContent').classList.add('hidden');
+        }
+
+        // Helper functions
+        function updateText(id, text) {
+            const el = document.getElementById(id);
+            el.style.opacity = 0;
+            setTimeout(() => { el.innerText = text; el.style.opacity = 1; }, 300);
+        }
+        function updateHtml(id, html) {
+            const el = document.getElementById(id);
+            el.style.opacity = 0;
+            setTimeout(() => { el.innerHTML = html; el.style.opacity = 1; }, 300);
+        }
+        function updateImage(id, src) {
+            const el = document.getElementById(id);
+            el.style.opacity = 0;
+            setTimeout(() => { 
+                el.src = src; 
+                el.onload = () => { el.style.opacity = (id === 'heroImage' ? (isSolution ? 0.4 : 0.2) : 1); }
+            }, 300);
+        }
+
+        window.addEventListener('load', calculateImpact);
+    </script>
+</body>
+</html>
